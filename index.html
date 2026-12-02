@@ -16,6 +16,8 @@
   </script>
 </head>
 <body data-modo="normal">
+  <!-- Imagen de la cámara trasera del celular (modo "AR con cámara"), detrás de la escena 3D -->
+  <video id="video-camara" playsinline muted autoplay></video>
   <div id="escena"></div>
 
   <header id="cabecera" class="panel">
@@ -26,6 +28,7 @@
   <nav id="acciones" aria-label="Opciones de vista">
     <button id="btn-vr" class="primario">Entrar en VR</button>
     <button id="btn-ar" class="primario">Ver en AR</button>
+    <button id="btn-camara" class="primario">AR con cámara</button>
     <button id="btn-cardboard" class="primario">Visor Cardboard</button>
     <button id="btn-vista">Vista inicial</button>
     <button id="btn-muros">Muros: translúcidos</button>
@@ -69,6 +72,16 @@
       <button id="ar-reubicar">Reubicar</button>
     </div>
     <p id="ar-mensaje" class="ui-ar"></p>
+  </div>
+
+  <!-- Controles del modo "AR con cámara" (cámara + giroscopio, sin ARCore) -->
+  <div id="capa-camara">
+    <div class="cam-barra">
+      <button id="cam-salir">✕ Salir</button>
+      <button id="cam-escala">Escala 1:10</button>
+      <button id="cam-centrar">⟲ Centrar</button>
+    </div>
+    <p id="cam-ayuda">Mueve el celular para mirar · arrastra para girar la maqueta · toca una pieza</p>
   </div>
 
   <!-- Botones del visor Cardboard -->

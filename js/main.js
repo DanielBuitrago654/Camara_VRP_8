@@ -331,7 +331,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   const d = Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y);
   abajo = null;
   if (d > 6) return;
-  if (modo === 'normal') {
+  if (modo === 'normal' || modo === 'camara') {
     rayoDesdePuntero(e);
     seleccionar(lanzar()?.obj ?? null);
   } else if (modo === 'cardboard') {
@@ -339,9 +339,21 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   }
 });
 renderer.domElement.addEventListener('pointermove', (e) => {
+  // Desplazamiento desde el último evento (movementX no siempre viene en pantallas táctiles)
+  let dx = 0, dy = 0;
+  if (abajo) {
+    dx = e.clientX - (abajo.ux ?? abajo.x);
+    dy = e.clientY - (abajo.uy ?? abajo.y);
+    abajo.ux = e.clientX;
+    abajo.uy = e.clientY;
+  }
+  if (modo === 'camara') { // arrastrar: girar la maqueta sobre su eje vertical
+    if (abajo) raiz.rotation.y += dx * 0.01;
+    return;
+  }
   if (modo === 'cardboard' && abajo && !qDisp) { // sin giroscopio: arrastrar para mirar
-    mirarManual.yaw -= e.movementX * 0.005;
-    mirarManual.pitch = THREE.MathUtils.clamp(mirarManual.pitch - e.movementY * 0.005, -1.4, 1.4);
+    mirarManual.yaw -= dx * 0.005;
+    mirarManual.pitch = THREE.MathUtils.clamp(mirarManual.pitch - dy * 0.005, -1.4, 1.4);
     return;
   }
   if (modo !== 'normal' || e.pointerType !== 'mouse') return;
@@ -635,6 +647,82 @@ $('#cb-salir').addEventListener('click', salirCardboard);
 $('#cb-centrar').addEventListener('click', centrar);
 
 // ---------------------------------------------------------------------------
+// AR con cámara: video de la cámara trasera + giroscopio (no necesita ARCore).
+// La maqueta queda fija frente a la persona y se mantiene en su sitio al girar
+// el celular, pero no se ancla a la mesa ni responde al caminar.
+// ---------------------------------------------------------------------------
+const ESCALAS_CAM = [{ k: 0.05, txt: '1:20' }, { k: 0.1, txt: '1:10' }, { k: 0.2, txt: '1:5' }];
+let iEscalaCam = 1;
+let flujoCamara = null;
+const btnEscalaCam = $('#cam-escala');
+
+function ubicarMaquetaCamara() {
+  const k = ESCALAS_CAM[iEscalaCam].k;
+  raiz.scale.setScalar(k);
+  // Un poco por debajo de la línea de los ojos (deja espacio abajo para la ficha); más lejos cuanto más grande
+  raiz.position.set(0, -0.05 - 1.0 * k, -(0.6 + 6 * k));
+  escalarGlobos(2.5); // a escala reducida los números se verían diminutos
+  btnEscalaCam.textContent = `Escala ${ESCALAS_CAM[iEscalaCam].txt}`;
+}
+function escalarGlobos(f) {
+  for (const g of globos.children) g.scale.set(0.11 * f, 0.11 * f, 1);
+}
+
+async function entrarCamara() {
+  // El permiso del giroscopio debe pedirse dentro del toque, antes de cualquier espera
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    DeviceOrientationEvent.requestPermission()
+      .then((r) => { if (r !== 'granted') aviso('Sin permiso del giroscopio: la maqueta no seguirá el movimiento del celular.', 6000); })
+      .catch(() => { /* sin giroscopio */ });
+  }
+  try {
+    flujoCamara = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  } catch (err) {
+    aviso(err.name === 'NotAllowedError'
+      ? 'Permite el acceso a la cámara para usar este modo.'
+      : `No fue posible abrir la cámara (${err.name}).`, 7000);
+    return;
+  }
+  const video = $('#video-camara');
+  video.srcObject = flujoCamara;
+  video.play().catch(() => { /* se reproduce al primer toque */ });
+  guardarCamara();
+  ponerModo('camara');
+  scene.background = null;
+  suelo.visible = false;
+  camera.position.set(0, 0, 0);
+  camera.quaternion.identity();
+  qDisp = null;
+  qYaw.identity();
+  window.addEventListener('deviceorientation', alOrientar);
+  ubicarMaquetaCamara();
+  raiz.rotation.set(0, -0.45, 0);
+  redimensionar();
+}
+
+function salirCamara() {
+  window.removeEventListener('deviceorientation', alOrientar);
+  flujoCamara?.getTracks().forEach((t) => t.stop());
+  flujoCamara = null;
+  $('#video-camara').srcObject = null;
+  escalarGlobos(1);
+  raiz.position.set(0, 0, 0);
+  raiz.rotation.set(0, 0, 0);
+  raiz.scale.setScalar(1);
+  scene.background = FONDO;
+  suelo.visible = true;
+  ponerModo('normal');
+  restaurarCamara();
+}
+
+$('#cam-salir').addEventListener('click', salirCamara);
+$('#cam-centrar').addEventListener('click', centrar);
+btnEscalaCam.addEventListener('click', () => {
+  iEscalaCam = (iEscalaCam + 1) % ESCALAS_CAM.length;
+  ubicarMaquetaCamara();
+});
+
+// ---------------------------------------------------------------------------
 // Mirada sostenida: seleccionar mirando una pieza 1.5 s
 // ---------------------------------------------------------------------------
 const camPos = new THREE.Vector3(), camQuat = new THREE.Quaternion(), camDir = new THREE.Vector3();
@@ -729,6 +817,8 @@ function redimensionar() {
   const w = innerWidth, h = innerHeight;
   if (renderer.xr.isPresenting) return;
   camera.aspect = modo === 'cardboard' ? w / 2 / h : w / h;
+  // En "AR con cámara" el campo de visión se acerca al de la cámara trasera de un celular
+  if (modo === 'camara') camera.fov = camera.aspect < 1 ? 62 : 42;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
   if (modo === 'cardboard') estereo.setSize(w, h);
@@ -745,6 +835,8 @@ renderer.setAnimationLoop((t, frame) => {
   } else if (modo === 'cardboard') {
     if (qDisp) camera.quaternion.copy(qYaw).multiply(qDisp);
     else camera.quaternion.setFromEuler(eul.set(mirarManual.pitch, mirarManual.yaw, 0, 'YXZ'));
+  } else if (modo === 'camara') {
+    if (qDisp) camera.quaternion.copy(qYaw).multiply(qDisp);
   }
   poseCamara();
   if (modo === 'ar') actualizarHitTest(frame);
@@ -769,6 +861,13 @@ async function revisarSoporte() {
   btnVR.addEventListener('click', entrarVR);
   btnAR.addEventListener('click', entrarAR);
   $('#btn-cardboard').addEventListener('click', entrarCardboard);
+  const btnCam = $('#btn-camara');
+  btnCam.addEventListener('click', entrarCamara);
+  const hayCamara = !!navigator.mediaDevices?.getUserMedia;
+  btnCam.disabled = !hayCamara;
+  btnCam.title = hayCamara
+    ? 'Ver la maqueta sobre la imagen de la cámara (no necesita ARCore)'
+    : 'Requiere HTTPS (GitHub Pages o túnel) y un navegador con acceso a la cámara';
   const xr = navigator.xr;
   const vr = xr ? await xr.isSessionSupported('immersive-vr').catch(() => false) : false;
   const ar = xr ? await xr.isSessionSupported('immersive-ar').catch(() => false) : false;
