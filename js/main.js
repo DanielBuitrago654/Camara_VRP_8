@@ -325,8 +325,23 @@ function rayoDesdePuntero(e) {
 renderer.domElement.addEventListener('pointerdown', (e) => {
   abajo = { x: e.clientX, y: e.clientY };
   foco = null;
+  if (modo === 'camara') {
+    toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (toques.size === 2) { // empieza un pellizco: no cuenta como toque ni como giro
+      pellizco = { d0: Math.max(distanciaToques(), 1), k0: kCam };
+      abajo = null;
+    }
+  }
+});
+function soltarToque(e) {
+  if (toques.delete(e.pointerId) && toques.size === 0) pellizco = null;
+}
+renderer.domElement.addEventListener('pointercancel', (e) => {
+  soltarToque(e);
+  abajo = null;
 });
 renderer.domElement.addEventListener('pointerup', (e) => {
+  soltarToque(e);
   if (!abajo) return;
   const d = Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y);
   abajo = null;
@@ -347,8 +362,14 @@ renderer.domElement.addEventListener('pointermove', (e) => {
     abajo.ux = e.clientX;
     abajo.uy = e.clientY;
   }
-  if (modo === 'camara') { // arrastrar: girar la maqueta sobre su eje vertical
-    if (abajo) raiz.rotation.y += dx * 0.01;
+  if (modo === 'camara') {
+    if (toques.has(e.pointerId)) toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pellizco && toques.size >= 2) { // dos dedos: cambiar la escala
+      kCam = THREE.MathUtils.clamp(pellizco.k0 * (distanciaToques() / pellizco.d0), K_MIN, K_MAX);
+      ubicarMaquetaCamara();
+      return;
+    }
+    if (abajo) raiz.rotation.y += dx * 0.01; // un dedo: girar la maqueta sobre su eje vertical
     return;
   }
   if (modo === 'cardboard' && abajo && !qDisp) { // sin giroscopio: arrastrar para mirar
@@ -651,18 +672,32 @@ $('#cb-centrar').addEventListener('click', centrar);
 // La maqueta queda fija frente a la persona y se mantiene en su sitio al girar
 // el celular, pero no se ancla a la mesa ni responde al caminar.
 // ---------------------------------------------------------------------------
-const ESCALAS_CAM = [{ k: 0.05, txt: '1:20' }, { k: 0.1, txt: '1:10' }, { k: 0.2, txt: '1:5' }];
-let iEscalaCam = 1;
+const ESCALAS_CAM = [0.05, 0.1, 0.2, 0.5, 1]; // 1:20, 1:10, 1:5, 1:2 y 1:1 (tamaño real)
+const K_MIN = 0.03, K_MAX = 1;
+let kCam = 0.1;
 let flujoCamara = null;
 const btnEscalaCam = $('#cam-escala');
 
+// Pellizco con dos dedos para cambiar la escala libremente
+const toques = new Map();
+let pellizco = null;
+function distanciaToques() {
+  const [a, b] = [...toques.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
 function ubicarMaquetaCamara() {
-  const k = ESCALAS_CAM[iEscalaCam].k;
+  const k = kCam;
   raiz.scale.setScalar(k);
-  // Un poco por debajo de la línea de los ojos (deja espacio abajo para la ficha); más lejos cuanto más grande
-  raiz.position.set(0, -0.05 - 1.0 * k, -(0.6 + 6 * k));
-  escalarGlobos(2.5); // a escala reducida los números se verían diminutos
-  btnEscalaCam.textContent = `Escala ${ESCALAS_CAM[iEscalaCam].txt}`;
+  // Al subir la escala la maqueta se ve más grande; la distancia (radio de la cámara + 0.7 m)
+  // evita que al girarla con el dedo quede encima de la persona.
+  const dist = 0.7 + 2.8 * k;
+  // Maquetas pequeñas: un poco bajo los ojos (deja espacio para la ficha).
+  // Escalas grandes: van bajando hasta que a 1:1 el fondo de la cámara queda cerca del piso.
+  const y = k <= 0.2 ? -0.05 - 1.0 * k : -0.25 - (k - 0.2) * 1.6;
+  raiz.position.set(0, y, -dist);
+  escalarGlobos(THREE.MathUtils.clamp(0.25 / k, 1, 2.5)); // a escala reducida los números se verían diminutos
+  btnEscalaCam.textContent = `Escala 1:${Math.round(1 / k)}`;
 }
 function escalarGlobos(f) {
   for (const g of globos.children) g.scale.set(0.11 * f, 0.11 * f, 1);
@@ -705,6 +740,8 @@ function salirCamara() {
   flujoCamara?.getTracks().forEach((t) => t.stop());
   flujoCamara = null;
   $('#video-camara').srcObject = null;
+  toques.clear();
+  pellizco = null;
   escalarGlobos(1);
   raiz.position.set(0, 0, 0);
   raiz.rotation.set(0, 0, 0);
@@ -718,7 +755,8 @@ function salirCamara() {
 $('#cam-salir').addEventListener('click', salirCamara);
 $('#cam-centrar').addEventListener('click', centrar);
 btnEscalaCam.addEventListener('click', () => {
-  iEscalaCam = (iEscalaCam + 1) % ESCALAS_CAM.length;
+  // Siguiente escala predefinida más grande que la actual; después de 1:1 vuelve a 1:20
+  kCam = ESCALAS_CAM.find((k) => k > kCam * 1.01) ?? ESCALAS_CAM[0];
   ubicarMaquetaCamara();
 });
 

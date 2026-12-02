@@ -35,7 +35,7 @@ porque el navegador bloquea la lectura del JSON desde el disco.
 | Normal | Cualquier navegador | Arrastrar para girar, pellizco/rueda para acercar, tocar una pieza |
 | **Entrar en VR** | Meta Quest (navegador), Android con Chrome y visor | Quedas dentro de la cámara a escala 1:1. Apunta con el control y presiona el gatillo, o mira una pieza 1.5 s. El botón lateral (grip) cambia los muros |
 | **Ver en AR** | Android con Chrome y ARCore | Apunta al piso o a una mesa, toca para ubicar. Escalas 1:20, 1:10 y 1:1 |
-| **AR con cámara** | Cualquier celular con cámara, también iPhone y celulares sin ARCore | La maqueta aparece sobre la imagen de la cámara y se mantiene en su sitio al girar el celular. Arrastra para girarla, toca una pieza. No se ancla a la mesa ni responde al caminar |
+| **AR con cámara** | Cualquier celular con cámara, también iPhone y celulares sin ARCore | La maqueta aparece sobre la imagen de la cámara y se mantiene en su sitio al girar el celular. Arrastra para girarla, pellizca para cambiar la escala (de 1:33 a 1:1, o con el botón 1:20, 1:10, 1:5, 1:2 y 1:1), toca una pieza. No se ancla a la mesa ni responde al caminar |
 | **Visor Cardboard** | Cualquier celular, también iPhone | Pantalla dividida con giroscopio. Mira una pieza 1.5 s o toca la pantalla |
 
 Los modos VR y AR exigen **HTTPS**; GitHub Pages y ngrok ya lo dan. En iPhone, Safari no soporta WebXR,
