@@ -440,15 +440,54 @@ let iEscala = 1, colocado = false, fuenteHit = null, arConOverlay = false;
 const btnEscala = $('#ar-escala');
 
 function mensajeAR(t) { $('#ar-mensaje').textContent = t; }
+function mensajeUbicar() {
+  mensajeAR(fuenteHit
+    ? 'Apunta al piso o a una mesa hasta ver el círculo y toca la pantalla para ubicar la cámara.'
+    : 'Este celular no detecta superficies: toca la pantalla para poner la maqueta frente a ti.');
+}
+
+// Configuraciones de AR de la más completa a la más simple. Algunos celulares dicen soportar AR
+// pero rechazan la detección de superficies (hit-test) o la capa de botones (dom-overlay), y el
+// navegador responde "The specified session configuration is not supported".
+const CONFIGS_AR = [
+  () => ({ requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: $('#capa-ar') } }),
+  () => ({ optionalFeatures: ['hit-test', 'dom-overlay'], domOverlay: { root: $('#capa-ar') } }),
+  () => ({ optionalFeatures: ['hit-test'] }),
+  () => ({}),
+];
+let iConfigAR = 0; // se recuerda la última que funcionó o la siguiente por probar
+
+async function pedirSesionAR() {
+  let ultimo;
+  for (let i = iConfigAR; i < CONFIGS_AR.length; i++) {
+    try {
+      const s = await navigator.xr.requestSession('immersive-ar', CONFIGS_AR[i]());
+      iConfigAR = i;
+      return s;
+    } catch (err) {
+      ultimo = err;
+      if (err.name !== 'NotSupportedError') break; // p. ej. se perdió el toque del usuario: reintentar
+      iConfigAR = Math.min(i + 1, CONFIGS_AR.length - 1);
+    }
+  }
+  throw ultimo;
+}
 
 async function entrarAR() {
   document.body.dataset.modo = 'ar'; // la capa debe estar visible antes de pedir dom-overlay
+  let sesion;
   try {
-    const sesion = await navigator.xr.requestSession('immersive-ar', {
-      requiredFeatures: ['hit-test'],
-      optionalFeatures: ['dom-overlay', 'local-floor'],
-      domOverlay: { root: $('#capa-ar') },
-    });
+    sesion = await pedirSesionAR();
+  } catch (err) {
+    document.body.dataset.modo = modo;
+    const extra = err.name === 'NotSupportedError'
+      ? ' Revisa que Chrome y "Servicios de Google Play para RA" (ARCore) estén instalados y actualizados.'
+      : ' Vuelve a tocar "Ver en AR".';
+    aviso(`No fue posible iniciar la AR (${err.name}): ${String(err.message).replace(/\.$/, '')}.${extra}`, 10000);
+    return;
+  }
+  try {
+    sesion.addEventListener('end', alSalirXR);
     renderer.xr.setReferenceSpaceType('local');
     guardarCamara();
     await renderer.xr.setSession(sesion);
@@ -459,21 +498,35 @@ async function entrarAR() {
     colocado = false;
     raiz.scale.setScalar(ESCALAS_AR[iEscala].k);
     arConOverlay = !!sesion.domOverlayState;
-    const visor = await sesion.requestReferenceSpace('viewer');
-    fuenteHit = await sesion.requestHitTestSource({ space: visor });
-    sesion.addEventListener('end', alSalirXR);
-    mensajeAR('Apunta al piso o a una mesa hasta ver el círculo y toca la pantalla para ubicar la cámara.');
+    fuenteHit = null;
+    try {
+      const visor = await sesion.requestReferenceSpace('viewer');
+      fuenteHit = (await sesion.requestHitTestSource?.({ space: visor })) ?? null;
+    } catch {
+      fuenteHit = null; // sin detección de superficies: se ubica frente a la persona
+    }
+    mensajeUbicar();
   } catch (err) {
-    document.body.dataset.modo = modo;
-    aviso(`No fue posible iniciar la AR: ${err.message}`);
+    aviso(`No fue posible iniciar la AR (${err.name}): ${err.message}`, 10000);
+    sesion.end().catch(() => {});
   }
 }
 
 const vTmp = new THREE.Vector3();
 function colocarAR() {
-  if (!reticulaAR.visible) return;
-  const p = new THREE.Vector3().setFromMatrixPosition(reticulaAR.matrix);
   const k = ESCALAS_AR[iEscala].k;
+  let p;
+  if (fuenteHit) {
+    if (!reticulaAR.visible) return;
+    p = new THREE.Vector3().setFromMatrixPosition(reticulaAR.matrix);
+  } else {
+    // Sin detección de superficies: al frente y un poco por debajo de los ojos (a 1:1, en el piso aprox.)
+    const adelante = new THREE.Vector3(camDir.x, 0, camDir.z);
+    if (adelante.lengthSq() < 1e-4) adelante.set(0, 0, -1);
+    adelante.normalize();
+    p = camPos.clone().addScaledVector(adelante, k < 1 ? 0.8 : 3.0);
+    p.y -= k < 1 ? 0.5 : 1.5;
+  }
   // A escala reducida la maqueta se apoya por debajo de la placa de fondo; a 1:1 el fondo queda en el piso
   raiz.position.copy(p).add(vTmp.set(0, k < 1 ? 0.30 * k : 0, 0));
   raiz.rotation.set(0, Math.atan2(camPos.x - p.x, camPos.z - p.z), 0);
@@ -487,7 +540,7 @@ $('#ar-salir').addEventListener('click', () => renderer.xr.getSession()?.end());
 $('#ar-reubicar').addEventListener('click', () => {
   colocado = false;
   raiz.visible = false;
-  mensajeAR('Apunta a una superficie y toca la pantalla para ubicar la cámara.');
+  mensajeUbicar();
 });
 btnEscala.addEventListener('click', () => {
   iEscala = (iEscala + 1) % ESCALAS_AR.length;
@@ -495,7 +548,7 @@ btnEscala.addEventListener('click', () => {
   raiz.scale.setScalar(ESCALAS_AR[iEscala].k);
   colocado = false;
   raiz.visible = false;
-  mensajeAR('Toca la pantalla para volver a ubicar la cámara con la nueva escala.');
+  mensajeUbicar();
 });
 btnEscala.textContent = `Escala ${ESCALAS_AR[iEscala].txt}`;
 // Que los toques sobre los botones y la ficha no cuenten como selección en la escena
