@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1628">
+  <title>Cámara VRP 8" · Visor 3D, VR y AR</title>
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.171.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-modo="normal">
+  <div id="escena"></div>
+
+  <header id="cabecera" class="panel">
+    <h1 id="titulo">Cámara VRP 8"</h1>
+    <p id="subtitulo"></p>
+  </header>
+
+  <nav id="acciones" aria-label="Opciones de vista">
+    <button id="btn-vr" class="primario">Entrar en VR</button>
+    <button id="btn-ar" class="primario">Ver en AR</button>
+    <button id="btn-cardboard" class="primario">Visor Cardboard</button>
+    <button id="btn-vista">Vista inicial</button>
+    <button id="btn-muros">Muros: translúcidos</button>
+    <button id="btn-losa">Cubierta: oculta</button>
+    <button id="btn-numeros">Números: sí</button>
+  </nav>
+
+  <aside id="panel-lista" class="panel">
+    <button id="btn-lista" class="solo-movil">Accesorios</button>
+    <div class="contenido">
+      <h2>Cuadro de accesorios</h2>
+      <ol id="lista-acc"></ol>
+      <h2>Otros elementos</h2>
+      <ul id="lista-otros"></ul>
+      <p id="convenciones" class="convenciones"></p>
+    </div>
+  </aside>
+
+  <aside id="panel-ficha" class="panel ficha" hidden>
+    <button class="cerrar" aria-label="Cerrar ficha">×</button>
+    <div class="f-cab">
+      <span class="f-num"></span>
+      <div>
+        <h2 class="f-nombre"></h2>
+        <p class="f-inst"></p>
+      </div>
+    </div>
+    <dl class="f-datos"></dl>
+    <p class="f-desc"></p>
+    <p class="f-nota"></p>
+  </aside>
+
+  <p id="ayuda">Arrastra para girar · rueda o pellizco para acercar · toca una pieza para ver su ficha</p>
+  <div id="aviso" role="status" hidden></div>
+
+  <!-- Capa que se superpone a la cámara del celular en modo AR -->
+  <div id="capa-ar">
+    <div class="ar-barra ui-ar">
+      <button id="ar-salir">Salir</button>
+      <button id="ar-escala">Escala 1:10</button>
+      <button id="ar-reubicar">Reubicar</button>
+    </div>
+    <p id="ar-mensaje" class="ui-ar"></p>
+  </div>
+
+  <!-- Botones del visor Cardboard -->
+  <div id="capa-cardboard">
+    <button id="cb-salir">✕ Salir</button>
+    <p>Mira una pieza 1.5 s o toca la pantalla para ver su ficha</p>
+    <button id="cb-centrar">⟲ Centrar</button>
+  </div>
+
+  <div id="carga">Cargando modelo…</div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

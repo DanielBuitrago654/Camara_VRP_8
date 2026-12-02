@@ -1,0 +1,167 @@
+{
+  "proyecto": {
+    "titulo": "Cámara VRP 8\"",
+    "subtitulo": "Estación reguladora de presión · Av. El Rincón y Av. Boyacá",
+    "plano": "VRP6-8PUL.DWG · Agosto/2021",
+    "convenciones": "HD: hierro dúctil · B-B: bridado-bridado. El flujo va de la entrada (izquierda) a la salida (derecha).",
+    "notas": [
+      "Bridas y válvulas según ANSI B16.5 clase 125/150.",
+      "Ventosas según norma NP-046 y tapas según NP-013 del Acueducto de Bogotá.",
+      "Las medidas de los accesorios son aproximadas; la medida final depende del proveedor."
+    ]
+  },
+
+  "accesorios": [
+    {
+      "id": "1",
+      "numero": 1,
+      "nombre": "Válvula de ventosa triple acción",
+      "diametro": "3\"",
+      "material": "Hierro dúctil (HD)",
+      "conexion": "Bridada (B-B)",
+      "norma": "NP-046",
+      "cantidad": 2,
+      "descripcion": "Expulsa el aire durante el llenado, admite aire durante el vaciado para evitar vacío y purga las bolsas de aire con la línea en presión."
+    },
+    {
+      "id": "2",
+      "numero": 2,
+      "nombre": "Válvula de compuerta, sello en bronce",
+      "diametro": "3\"",
+      "material": "Hierro dúctil (HD)",
+      "conexion": "Bridada (B-B)",
+      "cantidad": 2,
+      "descripcion": "Aísla la ventosa para hacerle mantenimiento sin sacar la línea de servicio."
+    },
+    {
+      "id": "3",
+      "numero": 3,
+      "nombre": "Tee 8\" × 3\"",
+      "diametro": "8\" × 3\"",
+      "material": "Hierro dúctil (HD)",
+      "conexion": "Bridada (B-B-B)",
+      "cantidad": 2,
+      "descripcion": "Derivación de la línea principal donde se instala la ventosa con su válvula de aislamiento."
+    },
+    {
+      "id": "4",
+      "numero": 4,
+      "nombre": "Válvula de compuerta, sello en bronce",
+      "diametro": "8\"",
+      "material": "Hierro dúctil (HD)",
+      "conexion": "Bridada (B-B)",
+      "cantidad": 2,
+      "descripcion": "Aísla el conjunto aguas arriba y aguas abajo para dar mantenimiento al filtro y a la VRP."
+    },
+    {
+      "id": "5",
+      "numero": 5,
+      "nombre": "Filtro tipo Y",
+      "diametro": "8\"",
+      "material": "Hierro dúctil (HD)",
+      "conexion": "Bridada (B-B)",
+      "cantidad": 1,
+      "descripcion": "Retiene los sólidos antes de la VRP para proteger el piloto y el asiento de la válvula."
+    },
+    {
+      "id": "6",
+      "numero": 6,
+      "nombre": "Unión de desmontaje autoportante",
+      "diametro": "8\"",
+      "material": "Hierro dúctil (HD)",
+      "conexion": "Bridada (B-B)",
+      "cantidad": 1,
+      "descripcion": "Permite montar y desmontar la VRP y las válvulas sin cortar tubería. Sus espárragos transmiten el empuje axial."
+    },
+    {
+      "id": "7",
+      "numero": 7,
+      "nombre": "Válvula reguladora de presión (VRP)",
+      "diametro": "8\"",
+      "material": "Hierro dúctil (HD)",
+      "conexion": "Bridada (B-B)",
+      "cantidad": 1,
+      "descripcion": "Reduce y mantiene constante la presión aguas abajo, sin importar las variaciones de caudal o de presión aguas arriba."
+    },
+    {
+      "id": "8",
+      "numero": 8,
+      "nombre": "Unión universal",
+      "diametro": "12\"",
+      "material": "Hierro dúctil (HD)",
+      "cantidad": 2,
+      "descripcion": "Une la tubería de la red Ø12\" con el niple pasamuro, por fuera de la cámara."
+    },
+    {
+      "id": "9",
+      "numero": 9,
+      "nombre": "Niple pasamuro con reducción excéntrica",
+      "diametro": "12\" × 8\"",
+      "material": "Hierro dúctil (HD)",
+      "cantidad": 2,
+      "descripcion": "Atraviesa el muro de la cámara con anillo de estanqueidad y reduce de 12\" a 8\" para el conjunto regulador."
+    }
+  ],
+
+  "complementos": [
+    {
+      "id": "N8",
+      "nombre": "Niple bridado",
+      "diametro": "8\"",
+      "material": "Hierro dúctil (HD)",
+      "conexion": "Bridada (B-B)",
+      "dimensiones": "Largo 0.20 m",
+      "descripcion": "Tramo entre la tee y la válvula de compuerta de 8\"."
+    },
+    {
+      "id": "TUB12",
+      "nombre": "Tubería de la red",
+      "diametro": "12\"",
+      "material": "PVC",
+      "descripcion": "Llega a la cámara por los dos costados. Desde la cara exterior del muro hasta la unión universal hay mínimo 1.00 m."
+    },
+    {
+      "id": "CAM",
+      "nombre": "Cámara en concreto reforzado",
+      "dimensiones": "Interior 4.00 × 2.85 m · altura libre 2.65 m",
+      "material": "Concreto reforzado",
+      "descripcion": "Muros y placa de fondo de 0.25 m, sobre concreto de limpieza de 0.05 m. Las juntas de construcción llevan cinta de PVC V-15."
+    },
+    {
+      "id": "LOSA",
+      "nombre": "Losas de cubierta removibles",
+      "dimensiones": "4 módulos de 1.03 m · espesor 0.20 m",
+      "material": "Concreto reforzado",
+      "descripcion": "Se apoyan sobre almohadillas de neopreno. Cada módulo tiene una manija de izaje en acero para retirarlo."
+    },
+    {
+      "id": "TAPA",
+      "nombre": "Tapa de acceso con mecanismo de seguridad",
+      "dimensiones": "Ø 0.75 m",
+      "material": "Hierro dúctil",
+      "norma": "NP-013",
+      "descripcion": "Da acceso a la cámara por la escalera de pasos."
+    },
+    {
+      "id": "ESC",
+      "nombre": "Escalera de acceso",
+      "dimensiones": "Pasos de Ø1\" · ancho 0.33 m · separación 0.40 m",
+      "material": "Polipropileno con alma de acero",
+      "descripcion": "Pasos individuales anclados al muro con anclaje adhesivo, ubicados bajo la tapa de acceso."
+    },
+    {
+      "id": "PED",
+      "nombre": "Pedestales de apoyo",
+      "dimensiones": "Altura 0.85 m (incluye neopreno de 0.03 m) · ancho 0.52 m",
+      "material": "Concreto con almohadilla de neopreno",
+      "descripcion": "Soportan las válvulas de compuerta de 8\" y la VRP."
+    },
+    {
+      "id": "SUM",
+      "nombre": "Sumidero de achique",
+      "diametro": "12\"",
+      "material": "Tubo de concreto, fondo f'c = 140 kg/cm²",
+      "descripcion": "Recoge el agua que entra a la cámara para evacuarla por bombeo."
+    }
+  ]
+}
